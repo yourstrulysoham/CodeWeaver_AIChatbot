@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Weaver AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* Tailwind gray-900 */
+        }
+        .glow-border {
+            box-shadow: 0 0 15px rgba(79, 70, 229, 0.5), 0 0 5px rgba(79, 70, 229, 0.3);
+        }
+        #prompt::placeholder {
+            color: #6b7280;
+        }
+        /* Custom scrollbar for webkit browsers */
+        pre::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        pre::-webkit-scrollbar-track {
+            background: #1f2937; /* gray-800 */
+        }
+        pre::-webkit-scrollbar-thumb {
+            background-color: #4f46e5; /* indigo-600 */
+            border-radius: 10px;
+            border: 2px solid #1f2937;
+        }
+        pre {
+            scrollbar-width: thin;
+            scrollbar-color: #4f46e5 #1f2937;
+        }
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 5px solid #FFF;
+            border-bottom-color: #4f46e5;
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="h-full flex items-center justify-center p-4 bg-gray-900 text-white">
+    <div class="w-full max-w-4xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-500">
+                Code Weaver AI
+            </h1>
+            <p class="text-gray-400 mt-2">Transform your ideas into code with the power of AI.</p>
+        </header>
+
+        <main class="bg-gray-800/50 backdrop-blur-sm border border-indigo-500/30 rounded-2xl p-6 md:p-8 glow-border">
+            <div class="space-y-6">
+                <div>
+                    <label for="prompt" class="block text-sm font-medium text-gray-300 mb-2">Your Prompt</label>
+                    <textarea id="prompt" name="prompt" rows="4" class="w-full bg-gray-900/70 border border-gray-700 rounded-lg p-3 text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition duration-200 resize-none" placeholder="e.g., Create a Python function to check if a number is prime"></textarea>
+                </div>
+                 <!-- Example Prompts -->
+                <div class="flex flex-wrap gap-2">
+                    <button class="example-prompt bg-gray-700/50 hover:bg-gray-700 text-xs text-gray-300 py-1 px-3 rounded-full transition-colors duration-200">React login form</button>
+                    <button class="example-prompt bg-gray-700/50 hover:bg-gray-700 text-xs text-gray-300 py-1 px-3 rounded-full transition-colors duration-200">CSS animated button</button>
+                    <button class="example-prompt bg-gray-700/50 hover:bg-gray-700 text-xs text-gray-300 py-1 px-3 rounded-full transition-colors duration-200">SQL query for active users</button>
+                </div>
+                <button id="generateBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-lg transition-transform duration-200 transform hover:scale-105 flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+                    Generate Code
+                </button>
+            </div>
+
+            <!-- Output Section -->
+            <div id="output-container" class="mt-8 hidden">
+                <h2 class="text-lg font-semibold text-gray-300 mb-2">Generated Code</h2>
+                <div class="relative bg-gray-900 rounded-lg">
+                    <pre class="p-4 rounded-lg overflow-auto max-h-[400px]"><code id="code-output" class="language-javascript"></code></pre>
+                    <button id="copyBtn" class="absolute top-2 right-2 bg-gray-700 hover:bg-gray-600 text-gray-300 p-2 rounded-md transition-all duration-200 text-sm">
+                        <span id="copy-text">Copy</span>
+                        <svg id="copy-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    </button>
+                </div>
+            </div>
+
+             <!-- Loading State -->
+            <div id="loader-container" class="mt-8 hidden flex-col items-center justify-center text-center">
+                 <div class="loader"></div>
+                 <p class="text-gray-400 mt-4">Weaving your code... please wait.</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-container" class="mt-8 hidden p-4 bg-red-900/50 border border-red-500/50 rounded-lg text-red-300">
+                <p id="error-message"></p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const generateBtn = document.getElementById('generateBtn');
+        const promptTextarea = document.getElementById('prompt');
+        const outputContainer = document.getElementById('output-container');
+        const loaderContainer = document.getElementById('loader-container');
+        const errorContainer = document.getElementById('error-container');
+        const errorMessage = document.getElementById('error-message');
+        const codeOutput = document.getElementById('code-output');
+        const copyBtn = document.getElementById('copyBtn');
+        const copyText = document.getElementById('copy-text');
+        const examplePrompts = document.querySelectorAll('.example-prompt');
+
+        // Backend server URL
+        // Make sure your Node.js server is running on this port
+        const API_URL = 'http://localhost:3000/generate-code';
+
+        examplePrompts.forEach(btn => {
+            btn.addEventListener('click', () => {
+                promptTextarea.value = `Create a ${btn.textContent}`;
+                promptTextarea.focus();
+            });
+        });
+
+        generateBtn.addEventListener('click', async () => {
+            const prompt = promptTextarea.value.trim();
+            if (!prompt) {
+                showError('Prompt cannot be empty.');
+                return;
+            }
+
+            // Reset UI states
+            outputContainer.classList.add('hidden');
+            errorContainer.classList.add('hidden');
+            loaderContainer.style.display = 'flex'; // Use style for flex
+            loaderContainer.classList.remove('hidden');
+            generateBtn.disabled = true;
+            generateBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            try {
+                // This is where you would make the actual API call to your backend
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ prompt: prompt }),
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                // Display the generated code
+                codeOutput.textContent = data.code;
+                
+                // Remove any existing language class to re-detect
+                codeOutput.className = '';
+                hljs.highlightElement(codeOutput); // Apply syntax highlighting
+                
+                outputContainer.classList.remove('hidden');
+
+            } catch (error) {
+                showError(`Failed to generate code: ${error.message}. Is the backend server running?`);
+            } finally {
+                // Hide loader and re-enable button
+                loaderContainer.style.display = 'none'; // Use style to hide
+                loaderContainer.classList.add('hidden');
+                generateBtn.disabled = false;
+                generateBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        });
+
+        copyBtn.addEventListener('click', () => {
+            // Using document.execCommand as a fallback for iframe environments
+            const textarea = document.createElement('textarea');
+            textarea.value = codeOutput.textContent;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                copyText.textContent = 'Copied!';
+                setTimeout(() => {
+                    copyText.textContent = 'Copy';
+                }, 2000);
+            } catch (err) {
+                console.error('Fallback: Oops, unable to copy', err);
+                copyText.textContent = 'Failed!';
+            }
+            document.body.removeChild(textarea);
+        });
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorContainer.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
